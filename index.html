@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>WIG — tabela notowań (JSON)</title>
+  <title>Risk Metrics Tables</title>
   <style>
     :root{
       --bg:#0f1724; --card:#0b1220; --muted:#9aa6bf; --accent:#06b6d4; --accent-2:#7c3aed;
@@ -18,8 +18,7 @@
 
     .card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)); padding:16px; border-radius:12px; box-shadow: 0 6px 18px rgba(2,6,23,0.6);}    
     .controls{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center}
-
-    select{padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.06);background:transparent;color:inherit}
+    select, .switch, input{padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.06);background:transparent;color:inherit}
 
     .table-wrap{margin-top:18px;overflow:auto;border-radius:10px}
     table.data{width:100%;border-collapse:collapse;min-width:900px}
@@ -27,113 +26,225 @@
     table th{position:sticky;top:0;background:linear-gradient(180deg, rgba(255,255,255,0.05), rgba(255,255,255,0.02));backdrop-filter: blur(2px);z-index:2}
     th.sortable{cursor:pointer}
     th .caret{opacity:0.6;margin-left:8px;font-size:12px}
+
+    .info {margin-bottom:16px; line-height:1.5; color:var(--muted);}
+    .footer {margin-top:16px; line-height:1.5; color:var(--muted); font-size:13px;}
+    a {color: var(--accent); text-decoration: none;}
+    a:hover {text-decoration: underline;}
+    .switch-group{display:flex;gap:8px;align-items:center;}
   </style>
 </head>
 <body>
 <div class="container">
   <header>
-    <div style="width:48px;height:48px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent-2));display:flex;align-items:center;justify-content:center;font-weight:700;color:#021">WIG</div>
+    <div style="width:48px;height:48px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent-2));display:flex;align-items:center;justify-content:center;font-weight:700;color:#021">WIG / Eurostoxx</div>
     <div>
-      <h1>WIG — tabela notowań</h1>
-      <p class="lead">Dane wczytywane z JSON umieszczonego w kodzie. Możesz zmieniać okres (Listopad / Grudzień 2025).</p>
+      <h1>Risk Metrics Tables</h1>
+      <p class="lead">Dane wczytywane z JSON umieszczonego w kodzie. Każda tabela ma niezależny wybór okresu, legendę, horyzont 10YR/15YR oraz filtrowanie po Ticker.</p>
     </div>
   </header>
 
+  <!-- Eurostoxx Table -->
   <section style="margin-top:18px" class="card">
-    <div class="controls">
-      <div style="display:flex;gap:8px;align-items:center">
-        <label>Wybierz okres:</label>
-        <select id="periodSelect">
-          <option value="nov25">Listopad 2025</option>
-          <option value="dec25">Grudzień 2025</option>
-        </select>
-      </div>
-      <div></div>
+    <div class="info">
+      <strong>Eurostoxx600</strong><br>
+      Drawdown Beta (DBeta) evaluates performance of a security during market drawdowns. Negative DBeta shows that the security had positive returns during market drawdowns (calculated on daily basis). Based on historical returns of available securities.
+      <br><br>
+      <strong>Legend:</strong>
+      <ul>
+        <li>"Ticker" = Asset symbol</li>
+        <li>"ERoD<sub>0+</sub>-Beta" = ERoD Beta based on non-zero S&P 500 drawdowns</li>
+        <li>"CDaR<sub>0.9</sub>-Beta" = CDaR Beta based on largest 10% S&P 500 drawdowns</li>
+        <li>"Standard-Beta" = Ordinary Beta</li>
+        <li>"Max-Drawdown (%)" = Maximum Drawdown</li>
+        <li>"Annual Return (%)" = Effective Annual Return</li>
+        <li>"U-ratio" = Average Daily Return / (Average Drawdown / Average Length in Days of Drawdown)</li>
+      </ul>
     </div>
 
-    <div class="table-wrap card" style="margin-top:12px">
-      <table id="dataTable" class="data">
-        <thead><tr id="theadRow"></tr></thead>
-        <tbody id="tbody"></tbody>
+    <div class="controls">
+      <div class="switch-group">
+        <label>Horyzont:</label>
+        <select id="horizonEuro">
+          <option value="10YR">10YR</option>
+          <option value="15YR">15YR</option>
+        </select>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <label>Wybierz rok Eurostoxx:</label>
+        <select id="yearSelectEuro"></select>
+      </div>
+      <div style="margin-top:8px;">
+        <label>Filtruj po Ticker:</label>
+        <input id="tickerFilterEuro" placeholder="Wpisz ticker..." />
+      </div>
+    </div>
+
+    <div class="table-wrap card">
+      <table id="euroTable" class="data">
+        <thead><tr id="euroThead"></tr></thead>
+        <tbody id="euroTbody"></tbody>
       </table>
+    </div>
+  </section>
+
+  <!-- WIG Table -->
+  <section style="margin-top:18px" class="card">
+    <div class="info">
+      <strong>WIG</strong><br>
+      Drawdown Beta (DBeta) evaluates performance of a security during market drawdowns. Negative DBeta shows that the security had positive returns during market drawdowns (calculated on daily basis). Based on historical returns of available securities.
+      <br><br>
+      <strong>Legend:</strong>
+      <ul>
+        <li>"Ticker" = Asset symbol</li>
+        <li>"ERoD<sub>0+</sub>-Beta" = ERoD Beta based on non-zero S&P 500 drawdowns</li>
+        <li>"CDaR<sub>0.9</sub>-Beta" = CDaR Beta based on largest 10% S&P 500 drawdowns</li>
+        <li>"Standard-Beta" = Ordinary Beta</li>
+        <li>"Max-Drawdown (%)" = Maximum Drawdown</li>
+        <li>"Annual Return (%)" = Effective Annual Return</li>
+        <li>"U-ratio" = Average Daily Return / (Average Drawdown / Average Length in Days of Drawdown)</li>
+      </ul>
+    </div>
+
+    <div class="controls">
+      <div class="switch-group">
+        <label>Horyzont:</label>
+        <select id="horizonWig">
+          <option value="10YR">10YR</option>
+          <option value="15YR">15YR</option>
+        </select>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <label>Wybierz rok WIG:</label>
+        <select id="yearSelectWig"></select>
+      </div>
+      <div style="margin-top:8px;">
+        <label>Filtruj po Ticker:</label>
+        <input id="tickerFilterWig" placeholder="Wpisz ticker..." />
+      </div>
+    </div>
+
+    <div class="table-wrap card">
+      <table id="wigTable" class="data">
+        <thead><tr id="wigThead"></tr></thead>
+        <tbody id="wigTbody"></tbody>
+      </table>
+    </div>
+
+    <div class="footer">
+      The website was created by Piotr Szczepocki, Ewa Feder-Sempach and Stan Uryasev. For DBeta values for assets in the S&P 500 index see (<a href="https://qfdb.ams.stonybrook.edu/index_2020-03-01.html" target="_blank">link to the website</a>).
     </div>
   </section>
 </div>
 
-<script>
-// ===== JSON Z DANYMI =====
-const DATASETS = {
-  nov25: [
-    {date:"2025-11-28", open:1000, high:1020, low:980, close:1010, change:1.0, volume:123456},
-    {date:"2025-11-27", open:1010, high:1030, low:1000, close:1005, change:-0.5, volume:98765}
-  ],
-  dec25: [
-    {date:"2025-12-01", open:1020, high:1040, low:1010, close:1035, change:1.2, volume:150000},
-    {date:"2025-12-02", open:1035, high:1050, low:1020, close:1040, change:0.48, volume:132000}
-  ]
-};
 
-let rows = [];
-let sortState = {col:null, dir:1};
+<!-- Tu podmieniam script -->
+ <script>
+let DATASETS = null;
 
-const theadRow = document.getElementById("theadRow");
-const tbody = document.getElementById("tbody");
-const periodSelect = document.getElementById("periodSelect");
+let wigRows = [], euroRows = [];
+let sortStateWig={col:null,dir:1}, sortStateEuro={col:null,dir:1};
 
-periodSelect.addEventListener("change", ()=>{
-  rows = DATASETS[periodSelect.value] || [];
-  renderTable();
-});
+const wigTbody = document.getElementById("wigTbody"), wigThead = document.getElementById("wigThead");
+const euroTbody = document.getElementById("euroTbody"), euroThead = document.getElementById("euroThead");
+const yearSelectEuro = document.getElementById("yearSelectEuro"), yearSelectWig = document.getElementById("yearSelectWig");
+const horizonEuro = document.getElementById("horizonEuro"), horizonWig = document.getElementById("horizonWig");
+const tickerFilterEuro = document.getElementById("tickerFilterEuro"), tickerFilterWig = document.getElementById("tickerFilterWig");
 
-function renderTable(){
-  const headers = ["Date","Open","High","Low","Close","Change","Volume"];
-  theadRow.innerHTML = "";
+async function loadData() {
+  try {
+    const response = await fetch("datasets.json");   // ← ŁADOWANIE JSONA
+    DATASETS = await response.json();
 
-  headers.forEach(h=>{
-    const key = h.toLowerCase();
-    const th = document.createElement("th");
-    th.className = "sortable";
-    th.innerHTML = `${h} <span class="caret">${sortState.col===key?(sortState.dir===1?'▲':'▼'):''}</span>`;
-    th.addEventListener("click", ()=>{
-      if(sortState.col===key) sortState.dir*=-1;
-      else{ sortState.col=key; sortState.dir=-1; }
-      renderTable();
-    });
-    theadRow.appendChild(th);
+    populateYearSelects();
+    updateEuro();
+    updateWig();
+  } catch(e) {
+    console.error("Błąd wczytywania datasets.json:", e);
+  }
+}
+
+function populateYearSelects() {
+  yearSelectEuro.innerHTML = "";
+  yearSelectWig.innerHTML = "";
+
+  Object.keys(DATASETS.euro).forEach(y=>{
+    const opt=document.createElement("option");
+    opt.value=y; opt.textContent=y;
+    yearSelectEuro.appendChild(opt);
   });
 
-  tbody.innerHTML = "";
+  Object.keys(DATASETS.wig).forEach(y=>{
+    const opt=document.createElement("option");
+    opt.value=y; opt.textContent=y;
+    yearSelectWig.appendChild(opt);
+  });
+}
 
-  let tableRows = [...rows];
+function updateEuro(){
+  const year=yearSelectEuro.value, horizon=horizonEuro.value;
+  euroRows=(DATASETS.euro[year] && DATASETS.euro[year][horizon]) || [];
+  const filter=tickerFilterEuro.value.trim().toLowerCase();
+  const filteredRows=filter?euroRows.filter(r=>r.Ticker.toLowerCase().includes(filter)):euroRows;
+  renderTable(filteredRows,euroThead,euroTbody,sortStateEuro);
+}
+
+function updateWig(){
+  const year=yearSelectWig.value, horizon=horizonWig.value;
+  wigRows=(DATASETS.wig[year] && DATASETS.wig[year][horizon]) || [];
+  const filter=tickerFilterWig.value.trim().toLowerCase();
+  const filteredRows=filter?wigRows.filter(r=>r.Ticker.toLowerCase().includes(filter)):wigRows;
+  renderTable(filteredRows,wigThead,wigTbody,sortStateWig);
+}
+
+[yearSelectEuro, horizonEuro, tickerFilterEuro].forEach(el=>el.addEventListener('change',updateEuro));
+[tickerFilterEuro].forEach(el=>el.addEventListener('input',updateEuro));
+[yearSelectWig, horizonWig, tickerFilterWig].forEach(el=>el.addEventListener('change',updateWig));
+[tickerFilterWig].forEach(el=>el.addEventListener('input',updateWig));
+
+function renderTable(rows, thead, tbody, sortState){
+  const headers=["Ticker","ERoD_Beta","CDaR_Beta","Standard_Beta","Max_Drawdown","Annual_Return","U_ratio"];
+  thead.innerHTML="";
+
+  headers.forEach(h=>{
+    const key=h;
+    const th=document.createElement("th");
+    th.className="sortable";
+    th.innerHTML = `${h.replace(/_/g," ")} <span class="caret">${sortState.col===key?(sortState.dir===1?"▲":"▼"):''}</span>`;
+    
+    th.addEventListener("click",()=>{
+      if(sortState.col===key) sortState.dir*=-1;
+      else{sortState.col=key;sortState.dir=-1;}
+      renderTable(rows,thead,tbody,sortState);
+    });
+    thead.appendChild(th);
+  });
+
+  tbody.innerHTML="";
+  let tableRows=[...rows];
 
   if(sortState.col){
-    const col = sortState.col;
-    const dir = sortState.dir;
-    tableRows.sort((a,b)=>{
-      const x=a[col], y=b[col];
-      if(x<y) return -1*dir;
-      if(x>y) return 1*dir;
-      return 0;
-    });
+    const col=sortState.col, dir=sortState.dir;
+    tableRows.sort((a,b)=>typeof a[col]==='string'
+        ? a[col].localeCompare(b[col]) * dir
+        : (a[col] - b[col]) * dir);
   }
 
   tableRows.forEach(r=>{
-    const tr = document.createElement("tr");
+    const tr=document.createElement("tr");
     tr.innerHTML = `
-      <td>${r.date}</td>
-      <td>${r.open}</td>
-      <td>${r.high}</td>
-      <td>${r.low}</td>
-      <td>${r.close}</td>
-      <td>${r.change}</td>
-      <td>${r.volume}</td>
-    `;
+      <td>${r.Ticker}</td>
+      <td>${r.ERoD_Beta}</td>
+      <td>${r.CDaR_Beta}</td>
+      <td>${r.Standard_Beta}</td>
+      <td>${r.Max_Drawdown}</td>
+      <td>${r.Annual_Return}</td>
+      <td>${r.U_ratio}</td>`;
     tbody.appendChild(tr);
   });
 }
 
-rows = DATASETS["nov25"];
-renderTable();
+loadData();
 </script>
 </body>
 </html>
