@@ -153,7 +153,7 @@ const tickerFilterEuro = document.getElementById("tickerFilterEuro"), tickerFilt
 
 async function loadData() {
   try {
-    const response = await fetch("datasets.json");   // ← ŁADOWANIE JSONA
+    const response = await fetch("./datasets.json");   // ← ŁADOWANIE JSONA
     DATASETS = await response.json();
 
     populateYearSelects();
